@@ -24,7 +24,11 @@ data class PopupProps(
     // rounded corners of the popup card in dp (0 = square corners as before)
     val cornerRadius: Float = DEFAULT_CORNER_RADIUS,
     // background of the selected button
-    val buttonColor: String = DEFAULT_BUTTON_COLOR
+    val buttonColor: String = DEFAULT_BUTTON_COLOR,
+    // icon left of the text: an emoji such as "🌙", or an image url (http/https)
+    val icon: String? = null,
+    // icon size in dp
+    val iconSize: Float = DEFAULT_ICON_SIZE
 ) {
     data class Button(
         val id: String,
@@ -67,6 +71,7 @@ data class PopupProps(
         const val DEFAULT_MESSAGE_COLOR = "#ffffff"
         const val DEFAULT_MEDIA_WIDTH = 480
         const val DEFAULT_CORNER_RADIUS = 16f
+        const val DEFAULT_ICON_SIZE = 56f
         const val DEFAULT_BUTTON_COLOR = "#FF1E88E5"
 
         val DEFAULT_POSITION: Position = Position.TopRight

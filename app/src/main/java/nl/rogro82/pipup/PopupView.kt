@@ -79,6 +79,50 @@ sealed class PopupView(context: Context, val popup: PopupProps) : LinearLayout(c
         clipToOutline = popup.cornerRadius > 0
 
         addButtons()
+        addIcon()
+    }
+
+    // moves the content into a column and puts the icon to its left
+    private fun addIcon() {
+        val icon = popup.icon
+        if (icon.isNullOrEmpty()) {
+            return
+        }
+
+        val size = dp(popup.iconSize)
+        val iconView: View = when {
+            icon.startsWith("http://") || icon.startsWith("https://") -> ImageView(context).apply {
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                Glide.with(context).load(Uri.parse(icon)).into(this)
+            }
+            else -> TextView(context).apply {
+                text = icon
+                // an emoji fills about 80 % of the text size
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.8f)
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+            }
+        }
+
+        val content = LinearLayout(context).apply {
+            orientation = VERTICAL
+        }
+        while (childCount > 0) {
+            val child = getChildAt(0)
+            removeViewAt(0)
+            content.addView(child)
+        }
+
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+
+        addView(iconView, LayoutParams(size, size).apply {
+            marginEnd = dp(20f)
+        })
+        addView(content, LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
     }
 
     private fun addButtons() {

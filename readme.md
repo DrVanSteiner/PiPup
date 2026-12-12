@@ -143,6 +143,8 @@ Look of the popup (all optional, JSON only):
 | -------------- | ----------------------------------------------------------- |
 | `cornerRadius` | rounded corners in dp (default 16, `0` for square corners)  |
 | `buttonColor`  | color of the selected button (default `#FF1E88E5`)          |
+| `icon`         | icon left of the text: an emoji like `🌙` or an image url    |
+| `iconSize`     | icon size in dp (default 56)                                |
 
 The selected button is highlighted and slightly enlarged, so it is easy to see from the couch.
 Buttons are only supported with `application/json`.
