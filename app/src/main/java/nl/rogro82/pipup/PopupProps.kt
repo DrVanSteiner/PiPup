@@ -20,7 +20,11 @@ data class PopupProps(
     // buttons shown below the message; selecting one POSTs {"id": ..., "action": <button id>} to callbackUrl
     val buttons: List<Button>? = null,
     // url that receives the answer (e.g. a Home Assistant webhook)
-    val callbackUrl: String? = null
+    val callbackUrl: String? = null,
+    // rounded corners of the popup card in dp (0 = square corners as before)
+    val cornerRadius: Float = DEFAULT_CORNER_RADIUS,
+    // background of the selected button
+    val buttonColor: String = DEFAULT_BUTTON_COLOR
 ) {
     data class Button(
         val id: String,
@@ -62,6 +66,8 @@ data class PopupProps(
         const val DEFAULT_MESSAGE_SIZE = 12f
         const val DEFAULT_MESSAGE_COLOR = "#ffffff"
         const val DEFAULT_MEDIA_WIDTH = 480
+        const val DEFAULT_CORNER_RADIUS = 16f
+        const val DEFAULT_BUTTON_COLOR = "#FF1E88E5"
 
         val DEFAULT_POSITION: Position = Position.TopRight
     }

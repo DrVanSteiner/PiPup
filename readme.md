@@ -136,6 +136,15 @@ The answer looks like `{"id": "einschlafen", "action": "awake"}`. Besides the bu
 | `timeout`   | the popup closed after `duration`      |
 
 Popups without buttons behave as before and never take the focus from the running app.
+
+Look of the popup (all optional, JSON only):
+
+| Property       | Value                                                       |
+| -------------- | ----------------------------------------------------------- |
+| `cornerRadius` | rounded corners in dp (default 16, `0` for square corners)  |
+| `buttonColor`  | color of the selected button (default `#FF1E88E5`)          |
+
+The selected button is highlighted and slightly enlarged, so it is easy to see from the couch.
 Buttons are only supported with `application/json`.
 
 
