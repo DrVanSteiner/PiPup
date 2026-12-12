@@ -8,7 +8,8 @@ import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
-import android.support.v4.app.NotificationCompat
+import android.os.Looper
+import androidx.core.app.NotificationCompat
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -23,7 +24,7 @@ import java.net.URL
 
 
 class PiPupService : Service(), WebServer.Handler {
-    private val mHandler: Handler = Handler()
+    private val mHandler: Handler = Handler(Looper.getMainLooper())
     private var mOverlay: OverlayLayout? = null
     private var mPopup: PopupView? = null
     private lateinit var mWebServer: WebServer
@@ -35,7 +36,7 @@ class PiPupService : Service(), WebServer.Handler {
 
         val pendingIntent = PendingIntent.getActivity(
             this, 0,
-            Intent(this, MainActivity::class.java), 0
+            Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
 
         val mBuilder = NotificationCompat.Builder(this, "service_channel")
@@ -62,9 +63,8 @@ class PiPupService : Service(), WebServer.Handler {
         mWebServer.stop()
     }
 
-    override fun onBind(intent: Intent): IBinder {
-        TODO("Return the communication channel to the service.")
-    }
+    // not a bound service
+    override fun onBind(intent: Intent): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         return START_STICKY
@@ -341,7 +341,7 @@ class PiPupService : Service(), WebServer.Handler {
 
 
                             } catch (ex: Throwable) {
-                                Log.e(LOG_TAG, ex.message)
+                                Log.e(LOG_TAG, ex.message ?: "invalid request")
                                 InvalidRequest(ex.message)
                             }
                         }
