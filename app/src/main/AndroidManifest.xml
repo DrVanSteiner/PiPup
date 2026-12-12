@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:tools="http://schemas.android.com/tools"
-          tools:ignore="GoogleAppIndexingWarning"
-          package="nl.rogro82.pipup">
+          tools:ignore="GoogleAppIndexingWarning">
 
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -47,6 +46,7 @@
                 android:banner="@drawable/ic_banner"
                 android:icon="@drawable/ic_banner"
                 android:logo="@drawable/ic_banner"
+                android:exported="true"
                 android:screenOrientation="landscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

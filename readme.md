@@ -137,3 +137,10 @@ The answer looks like `{"id": "einschlafen", "action": "awake"}`. Besides the bu
 
 Popups without buttons behave as before and never take the focus from the running app.
 Buttons are only supported with `application/json`.
+
+
+### Building (this fork)
+
+Requires JDK 17 and the Android SDK (platform 34): `./gradlew assembleDebug`.
+The GitHub workflow builds the APK on every push and publishes it as a release from `master`.
+The app targets Android 11 (API 30, Shield TV) and needs Android 7.0 (API 24) or newer.
