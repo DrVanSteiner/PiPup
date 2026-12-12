@@ -1,5 +1,6 @@
 package nl.rogro82.pipup
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonSubTypes
 import com.fasterxml.jackson.annotation.JsonTypeInfo
 
@@ -13,8 +14,23 @@ data class PopupProps(
     val message: String? = null,
     val messageSize: Float = DEFAULT_MESSAGE_SIZE,
     val messageColor: String = DEFAULT_MESSAGE_COLOR,
-    val media: Media? = null
+    val media: Media? = null,
+    // optional id, sent back with every callback so the receiver knows which popup answered
+    val id: String? = null,
+    // buttons shown below the message; selecting one POSTs {"id": ..., "action": <button id>} to callbackUrl
+    val buttons: List<Button>? = null,
+    // url that receives the answer (e.g. a Home Assistant webhook)
+    val callbackUrl: String? = null
 ) {
+    data class Button(
+        val id: String,
+        val label: String? = null
+    )
+
+    @get:JsonIgnore
+    val hasButtons: Boolean
+        get() = !buttons.isNullOrEmpty()
+
     @JsonTypeInfo(
         use = JsonTypeInfo.Id.NAME,
         include = JsonTypeInfo.As.WRAPPER_OBJECT)

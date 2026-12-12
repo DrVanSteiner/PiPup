@@ -106,3 +106,34 @@ Form-fields:
 | 4     | Center      |
 
 Color-properties are in `[AA]RRGGBB` where the alpha channel is optional e.g. #FFFFFF or #CCFFFFFF
+
+### Buttons and answers (this fork)
+
+A popup can show buttons. While such a popup is visible it takes the remote's focus:
+the first button is selected, OK answers, and Back closes the popup.
+Every answer is sent as a `POST` with JSON to `callbackUrl`, for example a Home Assistant webhook.
+
+```json
+{
+  "id": "einschlafen",
+  "duration": 300,
+  "position": 4,
+  "title": "Schläfst du?",
+  "message": "Der Fernseher geht in 5 Minuten aus.",
+  "buttons": [
+    { "id": "awake", "label": "Bin wach" },
+    { "id": "off", "label": "Jetzt ausschalten" }
+  ],
+  "callbackUrl": "http://homeassistant.local:8123/api/webhook/pipup_antwort"
+}
+```
+
+The answer looks like `{"id": "einschlafen", "action": "awake"}`. Besides the button ids, `action` can be:
+
+| action      | when                                   |
+| ----------- | -------------------------------------- |
+| `dismissed` | Back was pressed on the remote         |
+| `timeout`   | the popup closed after `duration`      |
+
+Popups without buttons behave as before and never take the focus from the running app.
+Buttons are only supported with `application/json`.
