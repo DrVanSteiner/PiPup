@@ -18,11 +18,13 @@ import android.widget.FrameLayout
 import fi.iki.elonen.NanoHTTPD
 import fi.iki.elonen.NanoHTTPD.newFixedLengthResponse
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
 
 class PiPupService : Service(), WebServer.Handler {
     private val mHandler: Handler = Handler()
-    private var mOverlay: FrameLayout? = null
+    private var mOverlay: OverlayLayout? = null
     private var mPopup: PopupView? = null
     private lateinit var mWebServer: WebServer
 
@@ -113,9 +115,25 @@ class PiPupService : Service(), WebServer.Handler {
 
             // create or reuse the current overlay
 
+            val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+
+            // a popup with buttons needs a focusable window to receive the remote's keys,
+            // a plain popup must not take the focus away from the running app
+
+            val windowFlags = when {
+                popup.hasButtons -> 0
+                else -> WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            }
+
             mOverlay = when (val overlay = mOverlay) {
-                is FrameLayout -> overlay
-                else -> FrameLayout(this).apply {
+                is OverlayLayout -> overlay.apply {
+                    val params = layoutParams as WindowManager.LayoutParams
+                    if (params.flags != windowFlags) {
+                        params.flags = windowFlags
+                        wm.updateViewLayout(this, params)
+                    }
+                }
+                else -> OverlayLayout(this).apply {
 
                     setPadding(20, 20, 20, 20)
 
@@ -128,18 +146,23 @@ class PiPupService : Service(), WebServer.Handler {
                         WindowManager.LayoutParams.MATCH_PARENT,
                         WindowManager.LayoutParams.MATCH_PARENT,
                         layoutFlags,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        windowFlags,
                         PixelFormat.TRANSLUCENT
                     )
 
-                    val wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
                     wm.addView(this, params)
                 }
             }.also {
 
+                // back on the remote closes a popup with buttons and reports it
+
+                it.onBack = if (popup.hasButtons) ({ answerPopup(popup, ACTION_DISMISSED) }) else null
+
                 // inflate the popup layout
 
-                mPopup = PopupView.build(this, popup)
+                mPopup = PopupView.build(this, popup).apply {
+                    onButton = { id -> answerPopup(popup, id) }
+                }
 
                 it.addView(mPopup, FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -158,15 +181,64 @@ class PiPupService : Service(), WebServer.Handler {
                 })
             }
 
+            if (popup.hasButtons) {
+                mOverlay?.post { mPopup?.focusFirstButton() }
+            }
+
             // schedule removal
 
             mHandler.postDelayed({
                 removePopup(true)
+                if (popup.hasButtons) {
+                    sendCallback(popup, ACTION_TIMEOUT)
+                }
             }, (popup.duration * 1000).toLong())
 
         } catch (ex: Throwable) {
             ex.printStackTrace()
         }
+    }
+
+    private fun answerPopup(popup: PopupProps, action: String) {
+        Log.d(LOG_TAG, "popup answered: $action")
+
+        // remove the window after the current key event has been handled
+
+        mHandler.post {
+            removePopup(true)
+        }
+        sendCallback(popup, action)
+    }
+
+    private fun sendCallback(popup: PopupProps, action: String) {
+        val url = popup.callbackUrl
+        if (url.isNullOrEmpty()) {
+            return
+        }
+
+        val body = Json.writeValueAsBytes(mapOf("id" to popup.id, "action" to action))
+
+        // network access is not allowed on the main thread
+
+        Thread {
+            try {
+                val connection = URL(url).openConnection() as HttpURLConnection
+                try {
+                    connection.requestMethod = "POST"
+                    connection.connectTimeout = CALLBACK_TIMEOUT_MS
+                    connection.readTimeout = CALLBACK_TIMEOUT_MS
+                    connection.doOutput = true
+                    connection.setRequestProperty("Content-Type", APPLICATION_JSON)
+                    connection.outputStream.use { it.write(body) }
+
+                    Log.d(LOG_TAG, "callback $action sent to $url: ${connection.responseCode}")
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (ex: Throwable) {
+                Log.e(LOG_TAG, "callback to $url failed: ${ex.message}")
+            }
+        }.start()
     }
 
     override fun handleHttpRequest(session: NanoHTTPD.IHTTPSession?): NanoHTTPD.Response {
@@ -287,6 +359,9 @@ class PiPupService : Service(), WebServer.Handler {
         const val ONGOING_NOTIFICATION_ID = 123
         const val MULTIPART_FORM_DATA = "multipart/form-data"
         const val APPLICATION_JSON = "application/json"
+        const val ACTION_DISMISSED = "dismissed"
+        const val ACTION_TIMEOUT = "timeout"
+        const val CALLBACK_TIMEOUT_MS = 5000
 
         fun OK(message: String? = null): NanoHTTPD.Response = newFixedLengthResponse(NanoHTTPD.Response.Status.OK, "text/plain", message)
         fun InvalidRequest(message: String? = null): NanoHTTPD.Response = newFixedLengthResponse(NanoHTTPD.Response.Status.BAD_REQUEST, "text/plain", "invalid request: $message")

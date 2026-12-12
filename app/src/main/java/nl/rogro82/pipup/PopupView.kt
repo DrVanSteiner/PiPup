@@ -3,6 +3,8 @@ package nl.rogro82.pipup
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.StateListDrawable
 import android.net.Uri
 import android.util.Log
 import android.view.Gravity
@@ -18,6 +20,11 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy
 
 @SuppressLint("ViewConstructor")
 sealed class PopupView(context: Context, val popup: PopupProps) : LinearLayout(context) {
+
+    // called with the button id when the user selects one of the popup buttons
+    var onButton: ((String) -> Unit)? = null
+
+    private var mFirstButton: View? = null
 
     open fun create() {
         inflate(context, R.layout.popup,this)
@@ -57,6 +64,57 @@ sealed class PopupView(context: Context, val popup: PopupProps) : LinearLayout(c
         }
 
         setBackgroundColor(Color.parseColor(popup.backgroundColor))
+
+        addButtons()
+    }
+
+    private fun addButtons() {
+        val buttons = popup.buttons
+        if (buttons.isNullOrEmpty()) {
+            return
+        }
+
+        val row = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            setPadding(0, 16, 0, 0)
+        }
+
+        buttons.forEach { button ->
+            val view = TextView(context).apply {
+                text = button.label ?: button.id
+                textSize = popup.messageSize
+                setTextColor(Color.WHITE)
+                setPadding(32, 12, 32, 12)
+                isFocusable = true
+                isClickable = true
+                background = StateListDrawable().apply {
+                    addState(intArrayOf(android.R.attr.state_focused), ColorDrawable(Color.parseColor(BUTTON_FOCUSED_COLOR)))
+                    addState(intArrayOf(), ColorDrawable(Color.parseColor(BUTTON_COLOR)))
+                }
+                setOnClickListener { onButton?.invoke(button.id) }
+            }
+
+            row.addView(view, LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginEnd = 16
+            })
+
+            if (mFirstButton == null) {
+                mFirstButton = view
+            }
+        }
+
+        addView(row, LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+    }
+
+    // give the remote focus to the first button, so OK answers right away
+    fun focusFirstButton() {
+        mFirstButton?.requestFocus()
     }
 
     open fun destroy() {}
@@ -195,6 +253,8 @@ sealed class PopupView(context: Context, val popup: PopupProps) : LinearLayout(c
 
     companion object {
         const val LOG_TAG = "PopupView"
+        const val BUTTON_COLOR = "#44FFFFFF"
+        const val BUTTON_FOCUSED_COLOR = "#FF1E88E5"
 
         fun build(context: Context, popup: PopupProps): PopupView
         {
